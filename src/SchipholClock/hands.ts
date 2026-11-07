@@ -37,6 +37,7 @@ export const tipPoint = (angle: number, length: number): Point => {
 const SPIRAL_START = 190;
 const SPIRAL_END = 12;
 const SPIRAL_TURNS = 4;
+const SPIRAL_STEPS = 180;
 
 /**
  * Where the cloth is when wiping the dial: a spiral from the top of the rim to the middle (progress 0 to 1).
@@ -50,12 +51,26 @@ export const spiralPoint = (progress: number): Point => {
 /**
  * The part of the spiral the cloth has covered so far.
  */
-export const spiralPath = (progress = 1, steps = 180): string => {
+const pointCommand = (progress: number, command: string): string => {
+    const { x, y } = spiralPoint(progress);
+    return `${command} ${x.toFixed(1)} ${y.toFixed(1)}`;
+};
+
+const spiralPrefixes: string[] = [];
+for (let index = 0; index <= SPIRAL_STEPS; index++) {
+    const command = pointCommand(index / SPIRAL_STEPS, index === 0 ? 'M' : 'L');
+    spiralPrefixes.push(index === 0 ? command : `${spiralPrefixes[ index - 1 ]} ${command}`);
+}
+
+export const spiralPath = (progress = 1, steps = SPIRAL_STEPS): string => {
+    if (steps === SPIRAL_STEPS && progress > 0 && progress <= 1) {
+        const count = Math.max(1, Math.ceil(progress * steps));
+        return `${spiralPrefixes[ count - 1 ]} ${pointCommand(Math.min(progress, count / steps), 'L')}`;
+    }
     const count = Math.max(1, Math.ceil(progress * steps));
-    return Array.from({ length: count + 1 }, (_, index) => {
-        const { x, y } = spiralPoint(Math.min(progress, index / steps));
-        return `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    }).join(' ');
+    return Array.from({ length: count + 1 }, (_, index) =>
+        pointCommand(Math.min(progress, index / steps), index === 0 ? 'M' : 'L')
+    ).join(' ');
 };
 
 /**

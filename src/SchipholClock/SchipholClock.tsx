@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Container } from 'react-bootstrap';
 import { ClockComponentProps } from '../types';
 import { BROOM_LENGTH, BRUSH_LENGTH, DURATION, LEG_OFFSET, TORSO, frameAt, handSegment, poseAt } from './choreography';
 import { Point, CENTER, HOUR_LENGTH, MINUTE_LENGTH, handAngles, handPath, spiralPath } from './hands';
+import { createFrameLimiter } from './frameLimiter';
 
 const FACE_RADIUS = 192;
 const MAN_COLOR = '#26306a';
@@ -98,6 +99,7 @@ interface WipeProps {
  * He stands still and reaches with a broom of fixed length.
  */
 const Wipe = ({ previous, hands, run, color }: WipeProps) => {
+    const [ complete, setComplete ] = useState(false);
     const wipeRef = useRef<SVGPathElement>(null);
     const hourRef = useRef<SVGLineElement>(null);
     const minuteRef = useRef<SVGLineElement>(null);
@@ -130,12 +132,25 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
             line.setAttribute('y2', String(from.y + (to.y - from.y) * amount));
         };
 
+        let lastWipe = -1;
+        let lastHour = -1;
+        let lastMinute = -1;
+        let lastTool = -1;
         const apply = (elapsed: number) => {
             const frame = frameAt(elapsed, hands.angles);
             const pose = poseAt(elapsed, frame);
-            wipeEl.setAttribute('d', frame.wipe > 0 ? spiralPath(frame.wipe) : '');
-            setLine(hourEl, hour.start, hour.tip, frame.hour);
-            setLine(minuteEl, minute.start, minute.tip, frame.minute);
+            if (frame.wipe !== lastWipe) {
+                wipeEl.setAttribute('d', frame.wipe > 0 ? spiralPath(frame.wipe) : '');
+                lastWipe = frame.wipe;
+            }
+            if (frame.hour !== lastHour) {
+                setLine(hourEl, hour.start, hour.tip, frame.hour);
+                lastHour = frame.hour;
+            }
+            if (frame.minute !== lastMinute) {
+                setLine(minuteEl, minute.start, minute.tip, frame.minute);
+                lastMinute = frame.minute;
+            }
             fadeEl.setAttribute('opacity', String(frame.opacity));
             torsoEl.setAttribute('transform', `translate(${pose.hip.x} ${pose.hip.y})`);
             const [ left, right ] = pose.feet;
@@ -148,29 +163,40 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
             const angle = Math.atan2(tip.y - shoulder.y, tip.x - shoulder.x) * 180 / Math.PI;
             workHandEl.setAttribute('transform', `translate(${pose.working.hand.x} ${pose.working.hand.y}) rotate(${angle})`);
             broomEl.setAttribute('transform', `translate(${tip.x} ${tip.y}) rotate(${angle})`);
-            broomEl.setAttribute('opacity', '1');
-            sweepEl.setAttribute('opacity', String(1 - frame.tool));
-            paintEl.setAttribute('opacity', String(frame.tool));
+            if (frame.tool !== lastTool) {
+                sweepEl.setAttribute('opacity', String(1 - frame.tool));
+                paintEl.setAttribute('opacity', String(frame.tool));
+                lastTool = frame.tool;
+            }
         };
 
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-            apply(DURATION);
+            setComplete(true);
             return undefined;
         }
 
         const start = performance.now();
+        const shouldRender = createFrameLimiter();
         let frame = 0;
         const tick = (now: number) => {
             const elapsed = Math.min(DURATION, now - start);
-            apply(elapsed);
-            if (elapsed < DURATION) {
-                frame = requestAnimationFrame(tick);
+            if (elapsed >= DURATION) {
+                setComplete(true);
+                return;
             }
+            if (shouldRender(elapsed)) {
+                apply(elapsed);
+            }
+            frame = requestAnimationFrame(tick);
         };
         apply(0);
         frame = requestAnimationFrame(tick);
         return () => cancelAnimationFrame(frame);
     }, [ hands ]);
+
+    if (complete) {
+        return <HandShapes hands={hands} color={color} />;
+    }
 
     return (
         <g>
@@ -247,7 +273,7 @@ const SchipholClock = (props: ClockComponentProps): JSX.Element => {
                     <clipPath id='schiphol-face'>
                         <circle cx={CENTER} cy={CENTER} r={FACE_RADIUS} />
                     </clipPath>
-                    <filter id='schiphol-blur' x='-50%' y='-20%' width='200%' height='140%'>
+                    <filter id='schiphol-blur' filterUnits='userSpaceOnUse' x='-16' y='-16' width='432' height='432'>
                         <feGaussianBlur stdDeviation='5' />
                     </filter>
                 </defs>

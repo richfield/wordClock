@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { handAngles, handPath, spiralPath, spiralPoint, tipPoint, MINUTE_LENGTH } from './hands';
 
 describe('spiralPath', () => {
+    it('preserves the original sampled path at each stage of the wipe', () => {
+        for (let i = 0; i <= 1000; i++) {
+            const progress = i / 1000;
+            const count = Math.max(1, Math.ceil(progress * 180));
+            const expected = Array.from({ length: count + 1 }, (_, index) => {
+                const { x, y } = spiralPoint(Math.min(progress, index / 180));
+                return `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+            }).join(' ');
+            expect(spiralPath(progress)).toBe(expected);
+        }
+    });
+
     it('starts at the top of the rim and ends near the middle', () => {
         const numbers = [ ...spiralPath().matchAll(/[ML] ([\d.-]+) ([\d.-]+)/g) ].map(match => [ Number(match[ 1 ]), Number(match[ 2 ]) ]);
         expect(numbers[ 0 ][ 0 ]).toBeCloseTo(200, 0);
