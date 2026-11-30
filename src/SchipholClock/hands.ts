@@ -41,6 +41,11 @@ const SPIRAL_STEPS = 180;
  * Where the cloth is when wiping one hand. Small loops follow the hand instead of
  * moving over unrelated parts of the dial.
  */
+const angularDistance = (a: number, b: number): number => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+const handsAreClose = (angles: { hour: number, minute: number }): boolean =>
+    angularDistance(angles.hour, angles.minute) <= 15;
+
 const handWipePoint = (progress: number, angle: number, length: number): Point => {
     const travel = Math.min(1, Math.max(0, progress));
     const along = handSegmentPoint(angle, -12 + (length + 12) * travel);
@@ -53,6 +58,11 @@ const handWipePoint = (progress: number, angle: number, length: number): Point =
 };
 
 export const spiralPoint = (progress: number, angles: { hour: number, minute: number } = { hour: 0, minute: 180 }): Point => {
+    if (handsAreClose(angles)) {
+        const delta = ((angles.minute - angles.hour + 540) % 360) - 180;
+        const averageAngle = angles.hour + delta / 2;
+        return handWipePoint(progress, averageAngle, MINUTE_LENGTH);
+    }
     const firstHand = progress <= 0.5;
     const localProgress = firstHand ? progress * 2 : (progress - 0.5) * 2;
     return handWipePoint(localProgress, firstHand ? angles.hour : angles.minute, firstHand ? HOUR_LENGTH : MINUTE_LENGTH);
@@ -77,7 +87,7 @@ export const spiralPath = (
     return Array.from({ length: count + 1 }, (_, index) => {
         const current = Math.min(progress, index / steps);
         const previous = Math.min(progress, (index - 1) / steps);
-        const startsSecondHand = index > 0 && previous <= 0.5 && current > 0.5;
+        const startsSecondHand = !handsAreClose(angles) && index > 0 && previous <= 0.5 && current > 0.5;
         return pointCommand(current, angles, index === 0 || startsSecondHand ? 'M' : 'L');
     }).join(' ');
 };

@@ -18,7 +18,7 @@ export const BROOM_LENGTH = 220;
 export const BRUSH_LENGTH = 85;
 
 const HAND_BACK = 25;
-const ENTER_X = -130;
+const ENTER_X = -500;
 // While wiping with the long broom he stays here; for painting he walks along with the brush
 const STAND_X = 30;
 const PAINT_DISTANCE = 120;
@@ -34,14 +34,16 @@ const scaled = (start: number, end: number) => [ start * TIME_SCALE, end * TIME_
 
 const TIMES = {
     engage: scaled(600, 1500),
-    wipe: scaled(1500, 3700),
-    toHour: scaled(3700, 4300),
-    hour: scaled(4300, 5100),
-    toMinute: scaled(5100, 5700),
-    minute: scaled(5700, 6500),
-    disengage: scaled(6500, 7300),
+    wipe: scaled(1500, 3000),
+    putAwayBroom: scaled(3000, 3900),
+    fetchBrush: scaled(3900, 5000),
+    toHour: scaled(4700, 5000),
+    hour: scaled(5000, 5500),
+    toMinute: scaled(5500, 5800),
+    minute: scaled(5800, 6300),
+    disengage: scaled(6200, 6600),
     walkIn: scaled(0, 1500),
-    walkOut: scaled(6500, 7500)
+    walkOut: scaled(6200, 7500)
 } as const;
 
 type Range = readonly [ number, number ];
@@ -112,9 +114,16 @@ const handAt = (elapsed: number, angles: Angles, wipeAngles: Angles): Point => {
 
 const standAt = (elapsed: number, angles: Angles, wipeAngles: Angles): number => {
     const paintX = clamp(handAt(elapsed, angles, wipeAngles).x - PAINT_DISTANCE, PAINT_MIN_X, PAINT_MAX_X);
-    return elapsed < TIMES.walkOut[ 0 ]
-        ? mix(mix(ENTER_X, STAND_X, progress(elapsed, TIMES.walkIn)), paintX, progress(elapsed, TIMES.toHour))
-        : mix(paintX, ENTER_X, progress(elapsed, TIMES.walkOut));
+    if (elapsed >= TIMES.walkOut[ 0 ]) {
+        return mix(paintX, ENTER_X, progress(elapsed, TIMES.walkOut));
+    }
+    if (elapsed < TIMES.putAwayBroom[ 0 ]) {
+        return mix(ENTER_X, STAND_X, progress(elapsed, TIMES.walkIn));
+    }
+    if (elapsed < TIMES.fetchBrush[ 0 ]) {
+        return mix(STAND_X, ENTER_X, progress(elapsed, TIMES.putAwayBroom));
+    }
+    return mix(ENTER_X, paintX, progress(elapsed, TIMES.fetchBrush));
 };
 
 /**
@@ -126,8 +135,14 @@ export const frameAt = (elapsed: number, angles: Angles, wipeAngles: Angles = an
     hour: progress(elapsed, TIMES.hour),
     minute: progress(elapsed, TIMES.minute),
     opacity: clamp(Math.min(elapsed / 800, (DURATION - elapsed) / 800)),
-    engage: progress(elapsed, TIMES.engage) * (1 - progress(elapsed, TIMES.disengage)),
-    tool: progress(elapsed, TIMES.toHour),
+    engage: (
+        elapsed < TIMES.putAwayBroom[ 0 ]
+            ? progress(elapsed, TIMES.engage)
+            : elapsed < TIMES.fetchBrush[ 0 ]
+                ? 1 - progress(elapsed, TIMES.putAwayBroom)
+                : progress(elapsed, TIMES.fetchBrush)
+    ) * (1 - progress(elapsed, TIMES.disengage)),
+    tool: progress(elapsed, TIMES.fetchBrush),
     stand: standAt(elapsed, angles, wipeAngles),
     pace: Math.abs(standAt(elapsed + 20, angles, wipeAngles) - standAt(elapsed - 20, angles, wipeAngles)) / 40
 });

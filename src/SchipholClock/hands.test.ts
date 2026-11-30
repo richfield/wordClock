@@ -17,6 +17,11 @@ describe('spiralPath', () => {
         }
     });
 
+    it('uses one continuous wipe when the hands are close together', () => {
+        const path = spiralPath(1, { hour: 350, minute: 2 });
+        expect([ ...path.matchAll(/M /g) ]).toHaveLength(1);
+    });
+
     it('starts and ends near the two hand tips without crossing the dial', () => {
         const points = [ ...spiralPath().matchAll(/[ML] ([\d.-]+) ([\d.-]+)/g) ].map(match => [ Number(match[ 1 ]), Number(match[ 2 ]) ]);
         expect(points[ 0 ][ 0 ]).toBeCloseTo(218, 0);

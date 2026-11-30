@@ -19,15 +19,15 @@ describe('frameAt', () => {
     });
 
     it('paints the hour hand before the minute hand, ending at the tip', () => {
-        const hourDone = frameAt(5100 * TIME_SCALE, angles);
+        const hourDone = frameAt(5500 * TIME_SCALE, angles);
         expect(hourDone.hour).toBe(1);
         expect(hourDone.minute).toBe(0);
         expect(distance(hourDone.hand, handSegment(90, HOUR_LENGTH).tip)).toBeLessThan(1e-6);
-        expect(frameAt(6500 * TIME_SCALE, angles).minute).toBe(1);
+        expect(frameAt(6300 * TIME_SCALE, angles).minute).toBe(1);
     });
 
-    it('is fully at work between walking in and walking out', () => {
-        expect(frameAt(DURATION / 2, angles)).toMatchObject({ opacity: 1, engage: 1 });
+    it('is fully at work while wiping', () => {
+        expect(frameAt(2500 * TIME_SCALE, angles)).toMatchObject({ opacity: 1, engage: 1 });
     });
 });
 
@@ -58,6 +58,10 @@ describe('poseAt', () => {
                 expect(distance(pose.tip, pose.working.hand)).toBeLessThanOrEqual(BRUSH_LENGTH + 1e-6);
                 expect(pose.tip.y).toBeLessThanOrEqual(FLOOR);
             });
+            const leaving = frameAt(DURATION, testAngles);
+            expect(leaving.tool).toBe(1);
+            expect(leaving.engage).toBe(0);
+            expect(poseAt(DURATION, leaving).hip.x).toBeLessThan(-400);
         });
     });
 
@@ -66,9 +70,21 @@ describe('poseAt', () => {
         pose.feet.forEach(foot => expect(foot.y).toBeLessThanOrEqual(FLOOR));
     });
 
+    it('puts the broom away before fetching the paintbrush', () => {
+        const puttingAway = 3800 * TIME_SCALE;
+        const fetching = 4500 * TIME_SCALE;
+        const away = poseAt(puttingAway, frameAt(puttingAway, angles));
+        const returned = poseAt(fetching, frameAt(fetching, angles));
+        expect(away.hip.x).toBeLessThan(-200);
+        expect(frameAt(puttingAway, angles).tool).toBe(0);
+        expect(poseAt(3900 * TIME_SCALE, frameAt(3900 * TIME_SCALE, angles)).tip.x).toBeLessThan(-390);
+        expect(returned.hip.x).toBeGreaterThan(-200);
+        expect(frameAt(fetching, angles).tool).toBeGreaterThan(0.5);
+    });
+
     it('stands still while wiping: the broom does the reaching', () => {
         const first = poseAt(1900 * TIME_SCALE, frameAt(1900 * TIME_SCALE, angles)).hip.x;
-        for (let elapsed = 1900 * TIME_SCALE; elapsed <= 3700 * TIME_SCALE; elapsed += 100) {
+        for (let elapsed = 1900 * TIME_SCALE; elapsed <= 3000 * TIME_SCALE; elapsed += 100) {
             expect(poseAt(elapsed, frameAt(elapsed, angles)).hip.x).toBeCloseTo(first, 1);
         }
     });

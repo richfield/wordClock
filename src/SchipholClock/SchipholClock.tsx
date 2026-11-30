@@ -6,7 +6,7 @@ import { Point, CENTER, HOUR_LENGTH, MINUTE_LENGTH, handAngles, handPath, spiral
 import { createFrameLimiter } from './frameLimiter';
 
 const FACE_RADIUS = 192;
-const PREPARE_AT_SECOND = 51;
+const PREPARE_AT_SECOND = 47;
 const MAN_COLOR = '#26306a';
 const HEAD_COLOR = '#a38a22';
 const LEG_COLOR = '#1a2150';
@@ -160,10 +160,12 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
             setArm(restingEl, pose.resting);
             restHandEl.setAttribute('transform', `translate(${pose.resting.hand.x} ${pose.resting.hand.y}) rotate(90)`);
             const { tip } = pose;
-            const { shoulder } = pose.working;
+            const { shoulder, hand } = pose.working;
             const angle = Math.atan2(tip.y - shoulder.y, tip.x - shoulder.x) * 180 / Math.PI;
-            workHandEl.setAttribute('transform', `translate(${pose.working.hand.x} ${pose.working.hand.y}) rotate(${angle})`);
-            broomEl.setAttribute('transform', `translate(${tip.x} ${tip.y}) rotate(${angle})`);
+            workHandEl.setAttribute('transform', `translate(${hand.x} ${hand.y}) rotate(${angle})`);
+            broomEl.setAttribute('transform', `translate(${hand.x + (tip.x - hand.x) * frame.engage} ${hand.y + (tip.y - hand.y) * frame.engage}) rotate(${angle})`);
+            sweepEl.removeAttribute('transform');
+            paintEl.removeAttribute('transform');
             if (frame.tool !== lastTool) {
                 sweepEl.setAttribute('opacity', String(1 - frame.tool));
                 paintEl.setAttribute('opacity', String(frame.tool));
