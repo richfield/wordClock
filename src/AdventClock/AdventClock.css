@@ -1,9 +1,9 @@
 @keyframes advent-flicker {
-  0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
-  18% { transform: scale(0.96, 1.04) rotate(-2deg); opacity: 0.94; }
-  42% { transform: scale(1.04, 0.97) rotate(1deg); opacity: 1; }
-  68% { transform: scale(0.97, 1.06) rotate(2deg); opacity: 0.88; }
-  84% { transform: scale(1.02, 0.98) rotate(-1deg); opacity: 0.97; }
+  0%, 100% { opacity: 1; }
+  17% { opacity: 0.93; }
+  43% { opacity: 0.99; }
+  68% { opacity: 0.84; }
+  84% { opacity: 0.96; }
 }
 
 .advent-text {
@@ -12,27 +12,24 @@
 }
 
 .advent-flame {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
   animation: advent-flicker 1.6s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 @keyframes advent-flicker-soft {
-  0%, 100% { transform: scale(0.98, 1.02) rotate(1deg); opacity: 0.96; }
-  14% { transform: scale(1.06, 0.94) rotate(-2deg); opacity: 1; }
-  37% { transform: scale(0.94, 1.07) rotate(2.5deg); opacity: 0.86; }
-  61% { transform: scale(1.03, 0.96) rotate(-1deg); opacity: 0.98; }
-  79% { transform: scale(0.97, 1.05) rotate(3deg); opacity: 0.9; }
+  0%, 100% { opacity: 0.96; }
+  14% { opacity: 1; }
+  37% { opacity: 0.82; }
+  61% { opacity: 0.98; }
+  79% { opacity: 0.87; }
 }
 
 @keyframes advent-flicker-wild {
-  0%, 100% { transform: scale(1.01, 0.99) rotate(-1deg); opacity: 1; }
-  11% { transform: scale(0.93, 1.08) rotate(3deg); opacity: 0.84; }
-  33% { transform: scale(1.05, 0.93) rotate(-2.5deg); opacity: 0.97; }
-  53% { transform: scale(0.96, 1.04) rotate(1deg); opacity: 0.91; }
-  74% { transform: scale(1.07, 0.95) rotate(-3deg); opacity: 1; }
-  91% { transform: scale(0.98, 1.03) rotate(2deg); opacity: 0.87; }
+  0%, 100% { opacity: 1; }
+  11% { opacity: 0.8; }
+  33% { opacity: 0.96; }
+  53% { opacity: 0.88; }
+  74% { opacity: 1; }
+  91% { opacity: 0.83; }
 }
 
 .advent-flame-1 { animation-name: advent-flicker; animation-delay: -0.2s; animation-duration: 1.45s; }
