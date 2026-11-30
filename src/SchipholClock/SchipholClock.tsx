@@ -275,15 +275,15 @@ const WalkBy = (): JSX.Element => {
                 const facing = outward ? 1 : -1;
                 const sideArm = (offset: number, swing: number) => ({
                     shoulder: { x: pose.hip.x + facing * offset, y: pose.hip.y - SHOULDER_DROP },
-                    elbow: { x: pose.hip.x + facing * (offset + 18 - swing * 18), y: pose.hip.y - 25 },
-                    hand: { x: pose.hip.x + facing * (offset + 8 - swing * 42), y: pose.hip.y + 25 }
+                    elbow: { x: pose.hip.x + facing * (offset - 18 + swing * 14), y: pose.hip.y - 35 },
+                    hand: { x: pose.hip.x + facing * (offset + swing * 48), y: pose.hip.y + 24 }
                 });
-                const workingArm = sideArm(24, stride);
-                const resting = sideArm(8, -stride);
+                const workingArm = sideArm(14, stride);
+                const resting = sideArm(-2, -stride);
                 setArm(workingEl, workingArm);
                 setArm(restingEl, resting);
-                restHandEl.setAttribute('transform', `translate(${resting.hand.x} ${resting.hand.y}) rotate(${outward ? 90 : -90})`);
-                workHandEl.setAttribute('transform', `translate(${workingArm.hand.x} ${workingArm.hand.y}) rotate(${outward ? 90 : -90})`);
+                restHandEl.setAttribute('transform', `translate(${resting.hand.x} ${resting.hand.y}) rotate(${outward ? 15 : 165})`);
+                workHandEl.setAttribute('transform', `translate(${workingArm.hand.x} ${workingArm.hand.y}) rotate(${outward ? -15 : 165})`);
                 const bucketTransform = `translate(${workingArm.hand.x + (outward ? -4 : 4)} ${workingArm.hand.y + 12}) scale(${outward ? 1 : -1} 1)`;
                 bucket.current?.setAttribute('transform', bucketTransform);
                 bucket.current?.setAttribute('opacity', outward ? '1' : '0');
