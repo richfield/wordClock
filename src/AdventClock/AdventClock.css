@@ -1,6 +1,9 @@
 @keyframes advent-flicker {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.82; }
+  0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+  18% { transform: scale(0.96, 1.04) rotate(-2deg); opacity: 0.94; }
+  42% { transform: scale(1.04, 0.97) rotate(1deg); opacity: 1; }
+  68% { transform: scale(0.97, 1.06) rotate(2deg); opacity: 0.88; }
+  84% { transform: scale(1.02, 0.98) rotate(-1deg); opacity: 0.97; }
 }
 
 .advent-text {
@@ -9,9 +12,30 @@
 }
 
 .advent-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
   animation: advent-flicker 1.6s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
-.advent-flame-2 { animation-delay: -0.4s; animation-duration: 1.9s; }
-.advent-flame-3 { animation-delay: -0.9s; animation-duration: 1.4s; }
-.advent-flame-4 { animation-delay: -1.3s; animation-duration: 2.1s; }
+@keyframes advent-flicker-soft {
+  0%, 100% { transform: scale(0.98, 1.02) rotate(1deg); opacity: 0.96; }
+  14% { transform: scale(1.06, 0.94) rotate(-2deg); opacity: 1; }
+  37% { transform: scale(0.94, 1.07) rotate(2.5deg); opacity: 0.86; }
+  61% { transform: scale(1.03, 0.96) rotate(-1deg); opacity: 0.98; }
+  79% { transform: scale(0.97, 1.05) rotate(3deg); opacity: 0.9; }
+}
+
+@keyframes advent-flicker-wild {
+  0%, 100% { transform: scale(1.01, 0.99) rotate(-1deg); opacity: 1; }
+  11% { transform: scale(0.93, 1.08) rotate(3deg); opacity: 0.84; }
+  33% { transform: scale(1.05, 0.93) rotate(-2.5deg); opacity: 0.97; }
+  53% { transform: scale(0.96, 1.04) rotate(1deg); opacity: 0.91; }
+  74% { transform: scale(1.07, 0.95) rotate(-3deg); opacity: 1; }
+  91% { transform: scale(0.98, 1.03) rotate(2deg); opacity: 0.87; }
+}
+
+.advent-flame-1 { animation-name: advent-flicker; animation-delay: -0.2s; animation-duration: 1.45s; }
+.advent-flame-2 { animation-name: advent-flicker-soft; animation-delay: -0.7s; animation-duration: 1.83s; }
+.advent-flame-3 { animation-name: advent-flicker-wild; animation-delay: -1.15s; animation-duration: 1.27s; }
+.advent-flame-4 { animation-name: advent-flicker-soft; animation-delay: -1.63s; animation-duration: 2.17s; }

@@ -5,19 +5,21 @@ import { ClockComponentProps } from '../types';
 import { daysUntilChristmas, isChristmas, litCandles } from '../advent';
 import './AdventClock.css';
 
-const CENTER = { x: 200, y: 255 };
-const RADIUS = 125;
-const CANDLE_ANGLES = [ 155, 118, 62, 25 ];
+const CENTER = { x: 200, y: 205 };
+const RADIUS_X = 155;
+const RADIUS_Y = 105;
+const CANDLE_ANGLES = [ 150, 35, 215, 325 ];
 const CANDLE_WIDTH = 26;
 const CANDLE_HEIGHT = 92;
 const BERRY_ANGLES = [ 0, 40, 85, 140, 180, 215, 250, 290, 330 ];
-const BELOW_RING_Y = 445;
+const CLOCK_Y = CENTER.y + 28;
+const BELOW_RING_Y = 390;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-const pointOnRing = (angle: number, radius = RADIUS) => ({
-    x: CENTER.x + radius * Math.cos(angle * Math.PI / 180),
-    y: CENTER.y - radius * Math.sin(angle * Math.PI / 180)
+const pointOnRing = (angle: number, scale = 1) => ({
+    x: CENTER.x + RADIUS_X * scale * Math.cos(angle * Math.PI / 180),
+    y: CENTER.y - RADIUS_Y * scale * Math.sin(angle * Math.PI / 180)
 });
 
 const messageText = (time: Date): string => {
@@ -42,11 +44,11 @@ const Wreath = memo(({ lit, foreGroundColor, shadeColor }: WreathProps): JSX.Ele
                 <stop offset='100%' stopColor={foreGroundColor} stopOpacity='0' />
             </radialGradient>
         </defs>
-        <circle cx={CENTER.x} cy={CENTER.y} r={RADIUS} fill='none' stroke='#1b4d26' strokeWidth='36' />
-        <circle cx={CENTER.x} cy={CENTER.y} r={RADIUS} fill='none' stroke='#2f7d3c' strokeWidth='26' strokeDasharray='16 5' />
-        <circle cx={CENTER.x} cy={CENTER.y} r={RADIUS} fill='none' stroke='#46a057' strokeWidth='12' strokeDasharray='6 14' />
+        <ellipse cx={CENTER.x} cy={CENTER.y} rx={RADIUS_X} ry={RADIUS_Y} fill='none' stroke='#1b4d26' strokeWidth='36' />
+        <ellipse cx={CENTER.x} cy={CENTER.y} rx={RADIUS_X} ry={RADIUS_Y} fill='none' stroke='#2f7d3c' strokeWidth='26' strokeDasharray='16 5' />
+        <ellipse cx={CENTER.x} cy={CENTER.y} rx={RADIUS_X} ry={RADIUS_Y} fill='none' stroke='#46a057' strokeWidth='12' strokeDasharray='6 14' />
         {BERRY_ANGLES.map(angle => {
-            const { x, y } = pointOnRing(angle, RADIUS + 4);
+            const { x, y } = pointOnRing(angle, 1.04);
             return <circle key={angle} cx={x} cy={y} r='5' fill='#c02731' />;
         })}
         {CANDLE_ANGLES.map((angle, index) => {
@@ -93,14 +95,14 @@ const AdventClock = (props: ClockComponentProps): JSX.Element => {
     return (
         <Container fluid style={{ paddingTop: topDistance, textAlign: 'center' }}>
             <svg
-                viewBox='0 0 400 460'
+                viewBox='0 0 400 420'
                 role='img'
                 aria-label={`Adventskrans met ${lit} brandende kaarsen`}
                 style={{ width: `${sizeFactor}vmin`, maxWidth: '100%', height: 'auto' }}
             >
                 <Wreath lit={lit} foreGroundColor={foreGroundColor} shadeColor={shadeColor} />
                 <g fill={foreGroundColor} textAnchor='middle' className='advent-text'>
-                    <text x={CENTER.x} y={CENTER.y + 25} fontSize={showSeconds ? 60 : 84}>{clock}</text>
+                    <text x={CENTER.x} y={CLOCK_Y} fontSize={showSeconds ? 60 : 72}>{clock}</text>
                     <text x={CENTER.x} y={BELOW_RING_Y} fontSize='34' opacity='0.9'>{message}</text>
                 </g>
             </svg>
