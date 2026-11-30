@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Container } from 'react-bootstrap';
 import { ClockComponentProps } from '../types';
-import { BROOM_LENGTH, BRUSH_LENGTH, DURATION, LEG_OFFSET, TORSO, frameAt, handSegment, poseAt } from './choreography';
+import { BROOM_LENGTH, BRUSH_LENGTH, DURATION, FLOOR, LEG_OFFSET, SHOULDER_DROP, TORSO, frameAt, handSegment, poseAt } from './choreography';
 import { Point, CENTER, HOUR_LENGTH, MINUTE_LENGTH, handAngles, handPath, spiralPath } from './hands';
 import { createFrameLimiter } from './frameLimiter';
 
@@ -227,6 +227,95 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
     );
 };
 
+const WALK_BY_DURATION = 20000;
+
+const WalkBy = (): JSX.Element => {
+    const bucket = useRef<SVGGElement>(null);
+    const backBucket = useRef<SVGGElement>(null);
+    const torso = useRef<SVGGElement>(null);
+    const legs = useRef<SVGPathElement>(null);
+    const working = useRef<SVGPolylineElement>(null);
+    const resting = useRef<SVGPolylineElement>(null);
+    const restHand = useRef<SVGGElement>(null);
+    const workHand = useRef<SVGGElement>(null);
+    const broom = useRef<SVGGElement>(null);
+    const sweep = useRef<SVGGElement>(null);
+    const paint = useRef<SVGGElement>(null);
+
+    useLayoutEffect(() => {
+        const refs = [ torso, legs, working, resting, restHand, workHand, broom, sweep, paint ];
+        if (refs.some(ref => ref.current === null)) {
+            return undefined;
+        }
+        const [ torsoEl, legsEl, workingEl, restingEl, restHandEl, workHandEl, broomEl, sweepEl, paintEl ] = refs.map(ref => ref.current) as SVGElement[];
+        broomEl.setAttribute('opacity', '0');
+        sweepEl.setAttribute('opacity', '0');
+        paintEl.setAttribute('opacity', '0');
+        const setArm = (el: SVGElement, arm: { shoulder: Point, elbow: Point, hand: Point }) =>
+            el.setAttribute('points', [ arm.shoulder, arm.elbow, arm.hand ].map(p => `${p.x},${p.y}`).join(' '));
+        const start = performance.now();
+        const shouldRender = createFrameLimiter();
+        let raf = 0;
+        const tick = (now: number) => {
+            const elapsed = Math.min(WALK_BY_DURATION, now - start);
+            const outward = elapsed <= WALK_BY_DURATION / 2;
+            const phase = outward ? elapsed / (WALK_BY_DURATION / 2) : (elapsed - WALK_BY_DURATION / 2) / (WALK_BY_DURATION / 2);
+            const ease = (value: number) => (1 - Math.cos(Math.PI * value)) / 2;
+            const stand = outward ? -500 + 1000 * ease(phase) : 500 - 1000 * ease(phase);
+            if (shouldRender(elapsed)) {
+                const frame = {
+                    hand: { x: stand, y: FLOOR - 100 }, wipe: 0, hour: 0, minute: 0,
+                    opacity: 1, engage: 0, tool: 0, stand, pace: 0.8
+                };
+                const pose = poseAt(elapsed, frame);
+                torsoEl.setAttribute('transform', `translate(${pose.hip.x} ${pose.hip.y}) scale(${outward ? 0.72 : -0.72} 1)`);
+                const stride = Math.sin(elapsed / 135 * (outward ? 1 : -1));
+                const [ left, right ] = pose.feet;
+                legsEl.setAttribute('d', `M${pose.hip.x} ${pose.hip.y} L${pose.hip.x + stride * 32} ${left.y} M${pose.hip.x} ${pose.hip.y} L${pose.hip.x - stride * 32} ${right.y}`);
+                const facing = outward ? 1 : -1;
+                const sideArm = (offset: number, swing: number) => ({
+                    shoulder: { x: pose.hip.x + facing * offset, y: pose.hip.y - SHOULDER_DROP },
+                    elbow: { x: pose.hip.x + facing * (offset + 18 - swing * 18), y: pose.hip.y - 25 },
+                    hand: { x: pose.hip.x + facing * (offset + 8 - swing * 42), y: pose.hip.y + 25 }
+                });
+                const workingArm = sideArm(24, stride);
+                const resting = sideArm(8, -stride);
+                setArm(workingEl, workingArm);
+                setArm(restingEl, resting);
+                restHandEl.setAttribute('transform', `translate(${resting.hand.x} ${resting.hand.y}) rotate(${outward ? 90 : -90})`);
+                workHandEl.setAttribute('transform', `translate(${workingArm.hand.x} ${workingArm.hand.y}) rotate(${outward ? 90 : -90})`);
+                const bucketTransform = `translate(${workingArm.hand.x + (outward ? -4 : 4)} ${workingArm.hand.y + 12}) scale(${outward ? 1 : -1} 1)`;
+                bucket.current?.setAttribute('transform', bucketTransform);
+                bucket.current?.setAttribute('opacity', outward ? '1' : '0');
+                backBucket.current?.setAttribute('transform', bucketTransform);
+                backBucket.current?.setAttribute('opacity', outward ? '0' : '1');
+            }
+            if (elapsed < WALK_BY_DURATION) {
+                raf = requestAnimationFrame(tick);
+            }
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+    }, []);
+
+    return (
+        <g clipPath='url(#schiphol-face)' filter='url(#schiphol-blur)'>
+            <g ref={backBucket}>
+                <path d='M-27 2 Q-21 50 0 56 Q21 50 27 2 Z' fill='#b9c0c8' stroke='#68717c' strokeWidth='4' />
+                <path d='M-23 3 Q0 -28 23 3' fill='none' stroke='#68717c' strokeWidth='5' />
+                <ellipse cx='0' cy='2' rx='27' ry='8' fill='#30343a' />
+            </g>
+            <Man refs={{ torso, legs, working, resting, restHand, workHand, broom, sweep, paint }} />
+            <g ref={bucket}>
+                <path d='M-27 2 Q-21 50 0 56 Q21 50 27 2 Z' fill='#b9c0c8' stroke='#68717c' strokeWidth='4' />
+                <path d='M-23 3 Q0 -28 23 3' fill='none' stroke='#68717c' strokeWidth='5' />
+                <ellipse cx='0' cy='2' rx='27' ry='8' fill='#30343a' />
+                <path d='M-15 16 Q0 24 15 16' fill='none' stroke='#e1e5e9' strokeWidth='3' opacity='0.8' />
+            </g>
+        </g>
+    );
+};
+
 // Thin second hand with a counterweight; it steps forward each second and does not animate the wrap from 59 to 0
 const SecondHand = ({ seconds, color }: { seconds: number, color: string }) => (
     <g
@@ -286,6 +375,7 @@ const SchipholClock = (props: ClockComponentProps): JSX.Element => {
                     </filter>
                 </defs>
                 <circle cx={CENTER} cy={CENTER} r={FACE_RADIUS} fill={shadeColor} />
+                {time.getSeconds() >= 20 && time.getSeconds() < 40 && <WalkBy key={currentMinuteKey} />}
                 {Array.from({ length: 60 }, (_, index) => {
                     const isHour = index % 5 === 0;
                     return (
