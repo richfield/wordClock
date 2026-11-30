@@ -15,7 +15,7 @@ describe('frameAt', () => {
         const middle = frameAt(2600 * TIME_SCALE, angles);
         expect(middle.wipe).toBeGreaterThan(-50);
         expect(middle.wipe).toBeLessThan(1);
-        expect(distance(middle.hand, spiralPoint(middle.wipe))).toBeLessThan(1e-6);
+        expect(distance(middle.hand, spiralPoint(middle.wipe, angles))).toBeLessThan(1e-6);
     });
 
     it('paints the hour hand before the minute hand, ending at the tip', () => {

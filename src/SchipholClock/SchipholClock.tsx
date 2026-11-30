@@ -6,6 +6,7 @@ import { Point, CENTER, HOUR_LENGTH, MINUTE_LENGTH, handAngles, handPath, spiral
 import { createFrameLimiter } from './frameLimiter';
 
 const FACE_RADIUS = 192;
+const PREPARE_AT_SECOND = 51;
 const MAN_COLOR = '#26306a';
 const HEAD_COLOR = '#a38a22';
 const LEG_COLOR = '#1a2150';
@@ -137,10 +138,10 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
         let lastMinute = -1;
         let lastTool = -1;
         const apply = (elapsed: number) => {
-            const frame = frameAt(elapsed, hands.angles);
+            const frame = frameAt(elapsed, hands.angles, previous.angles);
             const pose = poseAt(elapsed, frame);
             if (frame.wipe !== lastWipe) {
-                wipeEl.setAttribute('d', frame.wipe > 0 ? spiralPath(frame.wipe) : '');
+                wipeEl.setAttribute('d', frame.wipe > 0 ? spiralPath(frame.wipe, previous.angles) : '');
                 lastWipe = frame.wipe;
             }
             if (frame.hour !== lastHour) {
@@ -192,7 +193,7 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
         apply(0);
         frame = requestAnimationFrame(tick);
         return () => cancelAnimationFrame(frame);
-    }, [ hands ]);
+    }, [ hands, previous ]);
 
     if (complete) {
         return <HandShapes hands={hands} color={color} />;
@@ -203,10 +204,12 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
             <defs>
                 <mask id={`schiphol-old-${run}`}>
                     <rect x='0' y='0' width='400' height='400' fill='white' />
-                    <path ref={wipeRef} fill='none' stroke='black' strokeWidth='56' strokeLinecap='round' strokeLinejoin='round' />
+                    <path ref={wipeRef} fill='none' stroke='black' strokeWidth='38' strokeLinecap='round' strokeLinejoin='round' />
                 </mask>
-                <mask id={`schiphol-new-${run}`}>
+                <mask id={`schiphol-new-hour-${run}`}>
                     <line ref={hourRef} stroke='white' strokeWidth='40' />
+                </mask>
+                <mask id={`schiphol-new-minute-${run}`}>
                     <line ref={minuteRef} stroke='white' strokeWidth='40' />
                 </mask>
             </defs>
@@ -216,7 +219,8 @@ const Wipe = ({ previous, hands, run, color }: WipeProps) => {
                 </g>
             </g>
             <HandShapes hands={previous} color={color} mask={`url(#schiphol-old-${run})`} />
-            <HandShapes hands={hands} color={color} mask={`url(#schiphol-new-${run})`} />
+            <path d={hands.hour} fill={color} mask={`url(#schiphol-new-hour-${run})`} />
+            <path d={hands.minute} fill={color} mask={`url(#schiphol-new-minute-${run})`} />
         </g>
     );
 };
@@ -242,15 +246,17 @@ const SecondHand = ({ seconds, color }: { seconds: number, color: string }) => (
 const SchipholClock = (props: ClockComponentProps): JSX.Element => {
     const { time, clockSettings } = props;
     const { backgroundColor, foreGroundColor, shadeColor, topDistance, sizeFactor, showSeconds } = clockSettings;
-    const minuteKey = Math.floor(time.getTime() / 60000);
+    const currentMinuteKey = Math.floor(time.getTime() / 60000);
+    const targetMinuteKey = currentMinuteKey + (time.getSeconds() >= PREPARE_AT_SECOND ? 1 : 0);
+    const targetTime = new Date(targetMinuteKey * 60000);
     const drawing = useRef<Drawing | null>(null);
 
     if (drawing.current === null) {
-        drawing.current = { key: minuteKey, hands: buildHands(time, minuteKey), previous: null, run: 0 };
-    } else if (drawing.current.key !== minuteKey) {
+        drawing.current = { key: currentMinuteKey, hands: buildHands(time, currentMinuteKey), previous: null, run: 0 };
+    } else if (drawing.current.key !== targetMinuteKey) {
         drawing.current = {
-            key: minuteKey,
-            hands: buildHands(time, minuteKey),
+            key: targetMinuteKey,
+            hands: buildHands(targetTime, targetMinuteKey),
             previous: drawing.current.hands,
             run: drawing.current.run + 1
         };

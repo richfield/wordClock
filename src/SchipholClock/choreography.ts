@@ -1,6 +1,6 @@
 import { HOUR_LENGTH, MINUTE_LENGTH, Point, spiralPoint, tipPoint } from './hands';
 
-export const TIME_SCALE = 1.7;
+export const TIME_SCALE = 8 / 3;
 export const DURATION = 7500 * TIME_SCALE;
 export const FLOOR = 400;
 // A minifig: stiff, straight arms and blocky legs
@@ -84,7 +84,7 @@ export interface Frame {
 
 type Angles = { hour: number, minute: number };
 
-const handAt = (elapsed: number, angles: Angles): Point => {
+const handAt = (elapsed: number, angles: Angles, wipeAngles: Angles): Point => {
     const hour = handSegment(angles.hour, HOUR_LENGTH);
     const minute = handSegment(angles.minute, MINUTE_LENGTH);
     const wipe = progress(elapsed, TIMES.wipe);
@@ -93,11 +93,11 @@ const handAt = (elapsed: number, angles: Angles): Point => {
 
     let hand: Point;
     if (elapsed < TIMES.wipe[ 0 ]) {
-        hand = spiralPoint(0);
+        hand = spiralPoint(0, wipeAngles);
     } else if (elapsed < TIMES.wipe[ 1 ]) {
-        hand = spiralPoint(wipe);
+        hand = spiralPoint(wipe, wipeAngles);
     } else if (elapsed < TIMES.hour[ 0 ]) {
-        hand = lerp(spiralPoint(1), hour.start, progress(elapsed, TIMES.toHour));
+        hand = lerp(spiralPoint(1, wipeAngles), hour.start, progress(elapsed, TIMES.toHour));
     } else if (elapsed < TIMES.hour[ 1 ]) {
         hand = lerp(hour.start, hour.tip, hourDone);
     } else if (elapsed < TIMES.minute[ 0 ]) {
@@ -110,8 +110,8 @@ const handAt = (elapsed: number, angles: Angles): Point => {
     return hand;
 };
 
-const standAt = (elapsed: number, angles: Angles): number => {
-    const paintX = clamp(handAt(elapsed, angles).x - PAINT_DISTANCE, PAINT_MIN_X, PAINT_MAX_X);
+const standAt = (elapsed: number, angles: Angles, wipeAngles: Angles): number => {
+    const paintX = clamp(handAt(elapsed, angles, wipeAngles).x - PAINT_DISTANCE, PAINT_MIN_X, PAINT_MAX_X);
     return elapsed < TIMES.walkOut[ 0 ]
         ? mix(mix(ENTER_X, STAND_X, progress(elapsed, TIMES.walkIn)), paintX, progress(elapsed, TIMES.toHour))
         : mix(paintX, ENTER_X, progress(elapsed, TIMES.walkOut));
@@ -120,16 +120,16 @@ const standAt = (elapsed: number, angles: Angles): number => {
 /**
  * Where the man's hand has to be, and how far the wiping and painting have come, at a moment in the animation.
  */
-export const frameAt = (elapsed: number, angles: Angles): Frame => ({
-    hand: handAt(elapsed, angles),
+export const frameAt = (elapsed: number, angles: Angles, wipeAngles: Angles = angles): Frame => ({
+    hand: handAt(elapsed, angles, wipeAngles),
     wipe: progress(elapsed, TIMES.wipe),
     hour: progress(elapsed, TIMES.hour),
     minute: progress(elapsed, TIMES.minute),
     opacity: clamp(Math.min(elapsed / 800, (DURATION - elapsed) / 800)),
     engage: progress(elapsed, TIMES.engage) * (1 - progress(elapsed, TIMES.disengage)),
     tool: progress(elapsed, TIMES.toHour),
-    stand: standAt(elapsed, angles),
-    pace: Math.abs(standAt(elapsed + 20, angles) - standAt(elapsed - 20, angles)) / 40
+    stand: standAt(elapsed, angles, wipeAngles),
+    pace: Math.abs(standAt(elapsed + 20, angles, wipeAngles) - standAt(elapsed - 20, angles, wipeAngles)) / 40
 });
 
 export interface Arm {

@@ -7,19 +7,22 @@ describe('spiralPath', () => {
             const progress = i / 1000;
             const count = Math.max(1, Math.ceil(progress * 180));
             const expected = Array.from({ length: count + 1 }, (_, index) => {
-                const { x, y } = spiralPoint(Math.min(progress, index / 180));
-                return `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                const current = Math.min(progress, index / 180);
+                const previous = Math.min(progress, (index - 1) / 180);
+                const startsSecondHand = index > 0 && previous <= 0.5 && current > 0.5;
+                const { x, y } = spiralPoint(current);
+                return `${index === 0 || startsSecondHand ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
             }).join(' ');
             expect(spiralPath(progress)).toBe(expected);
         }
     });
 
-    it('starts at the top of the rim and ends near the middle', () => {
-        const numbers = [ ...spiralPath().matchAll(/[ML] ([\d.-]+) ([\d.-]+)/g) ].map(match => [ Number(match[ 1 ]), Number(match[ 2 ]) ]);
-        expect(numbers[ 0 ][ 0 ]).toBeCloseTo(200, 0);
-        expect(numbers[ 0 ][ 1 ]).toBeCloseTo(10, 0);
-        const last = numbers[ numbers.length - 1 ];
-        expect(Math.hypot(last[ 0 ] - 200, last[ 1 ] - 200)).toBeLessThan(15);
+    it('starts and ends near the two hand tips without crossing the dial', () => {
+        const points = [ ...spiralPath().matchAll(/[ML] ([\d.-]+) ([\d.-]+)/g) ].map(match => [ Number(match[ 1 ]), Number(match[ 2 ]) ]);
+        expect(points[ 0 ][ 0 ]).toBeCloseTo(218, 0);
+        expect(points[ 0 ][ 1 ]).toBeCloseTo(212, 0);
+        const last = points[ points.length - 1 ];
+        expect(Math.hypot(last[ 0 ] - 182, last[ 1 ] - 355)).toBeLessThan(30);
     });
 });
 
@@ -46,15 +49,17 @@ describe('handPath', () => {
     });
 });
 
-describe('spiral coverage', () => {
-    it('wipes every point of both hands, also at the tip of the minute hand', () => {
+describe('arm-local wipe coverage', () => {
+    it('keeps the wiping circles close to the hour and minute hands', () => {
         const samples = Array.from({ length: 4001 }, (_, index) => spiralPoint(index / 4000));
-        for (let angle = 0; angle < 360; angle += 1) {
-            for (let length = 0; length <= MINUTE_LENGTH + 5; length += 5) {
-                const point = tipPoint(angle, length);
-                const nearest = Math.min(...samples.map(sample => Math.hypot(sample.x - point.x, sample.y - point.y)));
-                expect(nearest).toBeLessThan(27);
-            }
+        for (let index = 0; index < samples.length; index++) {
+            const progress = index / (samples.length - 1);
+            const onHour = progress <= 0.5;
+            const local = onHour ? progress * 2 : (progress - 0.5) * 2;
+            const angle = onHour ? 0 : 180;
+            const length = (onHour ? 105 : MINUTE_LENGTH) * local - 12 * (1 - local);
+            const handPoint = tipPoint(angle, length);
+            expect(Math.hypot(samples[ index ].x - handPoint.x, samples[ index ].y - handPoint.y)).toBeLessThanOrEqual(18.001);
         }
     });
 });

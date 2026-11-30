@@ -33,44 +33,53 @@ export const tipPoint = (angle: number, length: number): Point => {
     return { x: CENTER + length * Math.sin(radians), y: CENTER - length * Math.cos(radians) };
 };
 
-// Starts beyond the tip of the minute hand, so no old hand is left sticking out of the wiped area
-const SPIRAL_START = 190;
-const SPIRAL_END = 12;
-const SPIRAL_TURNS = 4;
+const WIPE_RADIUS = 18;
+const WIPE_LOOPS = 5;
 const SPIRAL_STEPS = 180;
 
 /**
- * Where the cloth is when wiping the dial: a spiral from the top of the rim to the middle (progress 0 to 1).
+ * Where the cloth is when wiping one hand. Small loops follow the hand instead of
+ * moving over unrelated parts of the dial.
  */
-export const spiralPoint = (progress: number): Point => {
-    const radius = SPIRAL_START + (SPIRAL_END - SPIRAL_START) * progress;
-    const angle = -Math.PI / 2 + progress * SPIRAL_TURNS * 2 * Math.PI;
-    return { x: CENTER + radius * Math.cos(angle), y: CENTER + radius * Math.sin(angle) };
+const handWipePoint = (progress: number, angle: number, length: number): Point => {
+    const travel = Math.min(1, Math.max(0, progress));
+    const along = handSegmentPoint(angle, -12 + (length + 12) * travel);
+    const radians = angle * Math.PI / 180;
+    const loop = travel * WIPE_LOOPS * 2 * Math.PI;
+    return {
+        x: along.x + (Math.cos(radians) * Math.cos(loop) + Math.sin(radians) * Math.sin(loop)) * WIPE_RADIUS,
+        y: along.y + (Math.sin(radians) * Math.cos(loop) - Math.cos(radians) * Math.sin(loop)) * WIPE_RADIUS
+    };
 };
+
+export const spiralPoint = (progress: number, angles: { hour: number, minute: number } = { hour: 0, minute: 180 }): Point => {
+    const firstHand = progress <= 0.5;
+    const localProgress = firstHand ? progress * 2 : (progress - 0.5) * 2;
+    return handWipePoint(localProgress, firstHand ? angles.hour : angles.minute, firstHand ? HOUR_LENGTH : MINUTE_LENGTH);
+};
+
+const handSegmentPoint = (angle: number, length: number): Point => tipPoint(angle, length);
 
 /**
  * The part of the spiral the cloth has covered so far.
  */
-const pointCommand = (progress: number, command: string): string => {
-    const { x, y } = spiralPoint(progress);
+const pointCommand = (progress: number, angles: { hour: number, minute: number }, command: string): string => {
+    const { x, y } = spiralPoint(progress, angles);
     return `${command} ${x.toFixed(1)} ${y.toFixed(1)}`;
 };
 
-const spiralPrefixes: string[] = [];
-for (let index = 0; index <= SPIRAL_STEPS; index++) {
-    const command = pointCommand(index / SPIRAL_STEPS, index === 0 ? 'M' : 'L');
-    spiralPrefixes.push(index === 0 ? command : `${spiralPrefixes[ index - 1 ]} ${command}`);
-}
-
-export const spiralPath = (progress = 1, steps = SPIRAL_STEPS): string => {
-    if (steps === SPIRAL_STEPS && progress > 0 && progress <= 1) {
-        const count = Math.max(1, Math.ceil(progress * steps));
-        return `${spiralPrefixes[ count - 1 ]} ${pointCommand(Math.min(progress, count / steps), 'L')}`;
-    }
+export const spiralPath = (
+    progress = 1,
+    angles: { hour: number, minute: number } = { hour: 0, minute: 180 },
+    steps = SPIRAL_STEPS
+): string => {
     const count = Math.max(1, Math.ceil(progress * steps));
-    return Array.from({ length: count + 1 }, (_, index) =>
-        pointCommand(Math.min(progress, index / steps), index === 0 ? 'M' : 'L')
-    ).join(' ');
+    return Array.from({ length: count + 1 }, (_, index) => {
+        const current = Math.min(progress, index / steps);
+        const previous = Math.min(progress, (index - 1) / steps);
+        const startsSecondHand = index > 0 && previous <= 0.5 && current > 0.5;
+        return pointCommand(current, angles, index === 0 || startsSecondHand ? 'M' : 'L');
+    }).join(' ');
 };
 
 /**
