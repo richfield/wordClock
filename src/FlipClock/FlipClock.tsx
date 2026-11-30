@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import { Container } from 'react-bootstrap';
 import { ClockComponentProps } from '../types';
 import './FlipClock.sass';
-import { AnimatedCardProps, FlipClockState, FlipUnitContainerProps, StaticCardProps } from './FlipClock.types';
+import { AnimatedCardProps, FlipUnitContainerProps, StaticCardProps } from './FlipClock.types';
 import { lightenDarkenColor } from '../helpers';
 
 const AnimatedCard: React.FC<AnimatedCardProps> = ({ animation, digit, style }) => {
@@ -64,36 +64,12 @@ const FlipUnitContainer: React.FC<FlipUnitContainerProps> = ({
 
 const FlipClock: React.FC<ClockComponentProps> = (props) => {
   const { time, clockSettings: { showSeconds = false, sizeFactor, backgroundColor } } = props;
-  const [ state, setState ] = useState<FlipClockState>({
-    hours: 0,
-    hoursShuffle: true,
-    minutes: 0,
-    minutesShuffle: true,
-    seconds: 0,
-    secondsShuffle: true,
-  });
-
   const hours = time.getHours();
   const minutes = time.getMinutes();
   const seconds = time.getSeconds();
-  if (hours !== state.hours) {
-    const hoursShuffle = !state.hoursShuffle;
-    setState((prevState) => ({ ...prevState, hours, hoursShuffle }));
-  }
-  if (minutes !== state.minutes) {
-    const minutesShuffle = !state.minutesShuffle;
-    setState((prevState) => ({ ...prevState, minutes, minutesShuffle }));
-  }
-  if (seconds !== state.seconds) {
-    const secondsShuffle = !state.secondsShuffle;
-    setState((prevState) => ({ ...prevState, seconds, secondsShuffle }));
-  }
-
-  const {
-    hoursShuffle,
-    minutesShuffle,
-    secondsShuffle,
-  } = state;
+  const hoursShuffle = hours % 2 === 0;
+  const minutesShuffle = minutes % 2 === 0;
+  const secondsShuffle = seconds % 2 === 0;
 
   const clockWidth = showSeconds ? 500 : 325;
   const scale = showSeconds ? (window.innerWidth / 625) * (sizeFactor / 100) : (window.innerWidth / 400) * (sizeFactor / 100);
@@ -112,7 +88,10 @@ const FlipClock: React.FC<ClockComponentProps> = (props) => {
     fontSize: '100px'
   };
 
-  document.body.style.backgroundColor = backgroundColor;
+  useEffect(() => {
+    document.body.style.backgroundColor = backgroundColor;
+  }, [ backgroundColor ]);
+
   return (
     <Container fluid style={{ display: 'flex', justifyContent: 'center' }}>
       <div className={'flipClock'} style={flipClockStyle}>

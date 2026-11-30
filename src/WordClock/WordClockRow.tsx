@@ -1,28 +1,29 @@
 import { between } from '../helpers';
 import { ClockSettings } from '../types';
 
+const hetis = [ 0, 1, 2, 4, 5 ];
+const heelUur = [ 107, 108, 109 ];
+const vijfVoor = [ 7, 8, 9, 10, 18, 19, 20, 21 ];
+const vijfOver = [ 7, 8, 9, 10, 22, 23, 24, 25 ];
+const tienVoor = [ 11, 12, 13, 14, 18, 19, 20, 21 ];
+const tienOver = [ 11, 12, 13, 14, 22, 23, 24, 25 ];
+const kwartOver = [ 28, 29, 30, 31, 32, 40, 41, 42, 43 ];
+const kwartVoor = [ 28, 29, 30, 31, 32, 44, 45, 46, 47 ];
+const half = [ 33, 34, 35, 36 ];
+const een = [ 51, 52, 53 ];
+const twee = [ 55, 56, 57, 58 ];
+const drie = [ 62, 63, 64, 65 ];
+const vier = [ 66, 67, 68, 69 ];
+const vijf = [ 70, 71, 72, 73 ];
+const zes = [ 74, 75, 76 ];
+const zeven = [ 77, 78, 79, 80, 81 ];
+const acht = [ 88, 89, 90, 91 ];
+const negen = [ 83, 84, 85, 86, 87 ];
+const tien = [ 92, 93, 94, 95 ];
+const elf = [ 96, 97, 98 ];
+const twaalf = [ 99, 100, 101, 102, 103, 104 ];
+
 function WordClockRow(props: { symbol: string, index: number, time: Date, settings: ClockSettings }) {
-    const hetis = [ 0, 1, 2, 4, 5 ];
-    const heelUur = [ 107, 108, 109 ];
-    const vijfVoor = [ 7, 8, 9, 10, 18, 19, 20, 21 ];
-    const vijfOver = [ 7, 8, 9, 10, 22, 23, 24, 25 ];
-    const tienVoor = [ 11, 12, 13, 14, 18, 19, 20, 21 ];
-    const tienOver = [ 11, 12, 13, 14, 22, 23, 24, 25 ];
-    const kwartOver = [ 28, 29, 30, 31, 32, 40, 41, 42, 43 ];
-    const kwartVoor = [ 28, 29, 30, 31, 32, 44, 45, 46, 47 ];
-    const half = [ 33, 34, 35, 36 ];
-    const een = [ 51, 52, 53 ];
-    const twee = [ 55, 56, 57, 58 ];
-    const drie = [ 62, 63, 64, 65 ];
-    const vier = [ 66, 67, 68, 69 ];
-    const vijf = [ 70, 71, 72, 73 ];
-    const zes = [ 74, 75, 76 ];
-    const zeven = [ 77, 78, 79, 80, 81 ];
-    const acht = [ 88, 89, 90, 91 ];
-    const negen = [ 83, 84, 85, 86, 87 ];
-    const tien = [ 92, 93, 94, 95 ];
-    const elf = [ 96, 97, 98 ];
-    const twaalf = [ 99, 100, 101, 102, 103, 104 ];
 
     const cellStype = {
         fontWeight: 'bolder',

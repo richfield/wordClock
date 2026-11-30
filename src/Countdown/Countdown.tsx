@@ -1,7 +1,7 @@
 import { CountdownCircleTimer } from 'react-countdown-circle-timer';
 import { Container } from 'react-bootstrap';
 import { formatTime, invertHex, toColor } from '../helpers';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import alarm from '../assets/alarm.mp3';
 import useSound from 'use-sound';
 import { ClockComponentProps } from '../types';
@@ -33,8 +33,11 @@ const Countdown = (props: ClockComponentProps): JSX.Element => {
         return { shouldRepeat: false, delay: 5, newInitialRemainingTime: 0 };
     };
 
+    useEffect(() => {
+        document.body.style.backgroundColor = backGroundColor;
+    }, [ backGroundColor ]);
+
     const duration = props.timer || 0;
-    document.body.style.backgroundColor = backGroundColor;
     return <Container style={{ display: 'flex', justifyContent: 'center', paddingTop: props.clockSettings.topDistance }}>
         <CountdownCircleTimer
             isPlaying={animate}

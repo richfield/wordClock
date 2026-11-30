@@ -64,6 +64,21 @@ export default class ClockClock24 extends Component<
   ClockClock24State
 > {
   private timeout?: Timeout;
+  private mounted = false;
+  private readonly handleKeyDown = ({ keyCode }: KeyboardEvent) => {
+    if (keyCode === 32) {
+      this.startCycle();
+    }
+  };
+  private readonly handleResize = () => {
+    ReactGA.event({
+      category: 'Window',
+      action: 'Resize',
+    });
+    if (this.mounted) {
+      this.setState({ clockSize: getClockSize() });
+    }
+  };
   state: ClockClock24State = {
     timer: getTimeTimer(),
     clockSize: getClockSize(),
@@ -73,40 +88,39 @@ export default class ClockClock24 extends Component<
   };
 
   componentDidMount(): void {
+    this.mounted = true;
     this.startNextCycle(1000);
-
-    document.addEventListener(
-      'keydown',
-      ({ keyCode }) => {
-        const isSpaceKey = keyCode === 32;
-        if (isSpaceKey) {
-          this.startCycle();
-        }
-      },
-      false,
-    );
+    document.addEventListener('keydown', this.handleKeyDown, false);
     document.body.style.backgroundColor = this.props.clockSettings.backgroundColor;
+    window.addEventListener('resize', this.handleResize);
+  }
 
-    window.addEventListener('resize', () => {
-      ReactGA.event({
-        category: 'Window',
-        action: 'Resize',
-      });
-      this.setState({ clockSize: getClockSize() });
-    });
+  componentDidUpdate(previousProps: ClockComponentProps): void {
+    if (previousProps.clockSettings.backgroundColor !== this.props.clockSettings.backgroundColor) {
+      document.body.style.backgroundColor = this.props.clockSettings.backgroundColor;
+    }
   }
 
   componentWillUnmount(): void {
+    this.mounted = false;
     this.cancelTimeout();
+    document.removeEventListener('keydown', this.handleKeyDown, false);
+    window.removeEventListener('resize', this.handleResize);
   }
 
   startNextCycle(time: number) {
     this.timeout = startimeout(time);
-
-    this.timeout.promise.then(() => this.startCycle());
+    this.timeout.promise.then(() => {
+      if (this.mounted) {
+        this.startCycle();
+      }
+    }, () => undefined);
   }
 
   animateTimer(timer: Timer): Promise<unknown> {
+    if (!this.mounted) {
+      return Promise.reject();
+    }
     const animationTime = getMaxAnimationTime(timer);
 
     this.setState({ timer });
@@ -116,7 +130,7 @@ export default class ClockClock24 extends Component<
   }
 
   startCycle(): void {
-    if (this.state.isRunning) {
+    if (!this.mounted || this.state.isRunning) {
       return;
     }
 
@@ -132,19 +146,23 @@ export default class ClockClock24 extends Component<
 
     runSequences(sequencesPromise)
       .then(() => {
+        if (!this.mounted) {
+          return;
+        }
         const lastTimer = last(sequences);
         if (!lastTimer) {
-          return null;
+          return;
         }
 
-        const clearTimer = resetTimer(lastTimer);
-        this.setState({ timer: clearTimer });
-
-        return this.nextTime();
+        this.setState({ timer: resetTimer(lastTimer) });
+        this.nextTime();
       })
       .then(() => {
-        this.setState({ isRunning: false });
-      });
+        if (this.mounted) {
+          this.setState({ isRunning: false });
+        }
+      })
+      .catch(() => undefined);
   }
 
   nextTime(): void {
@@ -160,8 +178,6 @@ export default class ClockClock24 extends Component<
   clockclock24 = {
     display: 'flex',
     padding: 'var(--clock-padding)',
-    backgroundColor: this.props.clockSettings.backgroundColor,
-    //boxShadow: '0 20px 40px rgba(0, 0, 0, 0.45)'
   };
 
   render() {
@@ -177,7 +193,7 @@ export default class ClockClock24 extends Component<
 
     return (
       <div style={clockClockStyle}>
-        <div style={this.clockclock24}>
+        <div style={{ ...this.clockclock24, backgroundColor: this.props.clockSettings.backgroundColor }}>
           {timer.map((number, index) => (
             <Number key={index} numberLines={number} options={{ clockSize }} settings={this.props.clockSettings}/>
           ))}
