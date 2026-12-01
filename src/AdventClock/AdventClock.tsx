@@ -38,12 +38,6 @@ interface WreathProps {
 
 const Wreath = memo(({ lit, foreGroundColor, shadeColor }: WreathProps): JSX.Element => (
     <>
-        <defs>
-            <radialGradient id='advent-glow'>
-                <stop offset='0%' stopColor={foreGroundColor} stopOpacity='0.5' />
-                <stop offset='100%' stopColor={foreGroundColor} stopOpacity='0' />
-            </radialGradient>
-        </defs>
         <ellipse cx={CENTER.x} cy={CENTER.y} rx={RADIUS_X} ry={RADIUS_Y} fill='none' stroke='#1b4d26' strokeWidth='36' />
         <ellipse cx={CENTER.x} cy={CENTER.y} rx={RADIUS_X} ry={RADIUS_Y} fill='none' stroke='#2f7d3c' strokeWidth='26' strokeDasharray='16 5' />
         <ellipse cx={CENTER.x} cy={CENTER.y} rx={RADIUS_X} ry={RADIUS_Y} fill='none' stroke='#46a057' strokeWidth='12' strokeDasharray='6 14' />
@@ -59,7 +53,7 @@ const Wreath = memo(({ lit, foreGroundColor, shadeColor }: WreathProps): JSX.Ele
             const burning = index < lit;
             return (
                 <g key={angle}>
-                    {burning && <circle cx={x} cy={top - 16} r='44' fill='url(#advent-glow)' />}
+                    {burning && <circle cx={x} cy={top - 16} r='34' fill={foreGroundColor} opacity='0.08' />}
                     <rect x={x - CANDLE_WIDTH / 2} y={top} width={CANDLE_WIDTH} height={CANDLE_HEIGHT} rx='3' fill={shadeColor} />
                     <rect x={x - CANDLE_WIDTH / 2} y={top} width='6' height={CANDLE_HEIGHT} rx='3' fill='#ffffff' opacity='0.14' />
                     <ellipse cx={x} cy={bottom} rx={CANDLE_WIDTH / 2 + 5} ry='6' fill='#2f7d3c' />

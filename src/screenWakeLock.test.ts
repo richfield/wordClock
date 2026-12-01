@@ -54,17 +54,14 @@ describe('screen wake lock lifecycle', () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it('retries a refused first request within 10 seconds and logs the error', async () => {
+  it('logs a refused first request only once instead of retrying continuously', async () => {
     const error = new Error('NotAllowedError');
-    request.mockRejectedValueOnce(error);
+    request.mockRejectedValue(error);
     cleanup = keepScreenAwake();
-    await vi.advanceTimersByTimeAsync(9999);
+    await vi.advanceTimersByTimeAsync(30000);
     expect(request).toHaveBeenCalledOnce();
+    expect(errorLog).toHaveBeenCalledTimes(1);
     expect(errorLog).toHaveBeenCalledWith('Failed to maintain screen wake lock', error);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(request).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(20000);
-    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it('immediately reacquires a lock released while visible', async () => {
@@ -134,12 +131,14 @@ describe('screen wake lock lifecycle', () => {
     expect(legacySentinel.release).toHaveBeenCalledOnce();
   });
 
-  it('retries a sentinel that was already released when the request resolved', async () => {
+  it('waits for a lifecycle event before retrying a released startup sentinel', async () => {
     sentinel.released = true;
     cleanup = keepScreenAwake();
-    await vi.advanceTimersByTimeAsync(0);
-    request.mockResolvedValue(new Sentinel());
     await vi.advanceTimersByTimeAsync(10000);
+    expect(request).toHaveBeenCalledTimes(1);
+    request.mockResolvedValue(new Sentinel());
+    browser.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
     expect(request).toHaveBeenCalledTimes(2);
   });
 

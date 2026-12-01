@@ -1,6 +1,11 @@
 import { logInfo } from './remoteLog';
 
+let reportedWakeLockError = false;
 const reportWakeLockError = (error: unknown) => {
+  if (reportedWakeLockError) {
+    return;
+  }
+  reportedWakeLockError = true;
   // eslint-disable-next-line no-console
   console.error('Failed to maintain screen wake lock', error);
 };
@@ -58,13 +63,10 @@ export const keepScreenAwake = (): (() => void) => {
   document.addEventListener('keydown', requestWhenVisible);
   window.addEventListener('pageshow', requestWhenVisible);
   window.addEventListener('focus', requestWhenVisible);
-  // Retry failed startup requests before a typical short Android screen timeout.
-  const retry = window.setInterval(requestWhenVisible, 10000);
   void requestWhenVisible();
 
   return () => {
     stopped = true;
-    window.clearInterval(retry);
     document.removeEventListener('visibilitychange', requestWhenVisible);
     document.removeEventListener('pointerdown', requestWhenVisible);
     document.removeEventListener('keydown', requestWhenVisible);
